@@ -46,6 +46,7 @@ use tungstenite::{
 };
 use tungstenite::{
     error::Error as WsError,
+    extensions::Extensions,
     protocol::{Message, Role, WebSocket, WebSocketConfig},
 };
 
@@ -209,6 +210,27 @@ impl<S> WebSocketStream<S> {
     {
         handshake::without_handshake(stream, move |allow_std| {
             WebSocket::from_raw_socket(allow_std, role, config)
+        })
+        .await
+    }
+
+    /// Convert a raw socket into a WebSocketStream without performing a
+    /// handshake, with pre-negotiated extensions (e.g., permessage-deflate).
+    ///
+    /// Use this when extensions have been negotiated during the HTTP upgrade
+    /// (e.g., via `WebSocketConfig::accept_offers`) and need to be applied to
+    /// the WebSocket connection.
+    pub async fn from_raw_socket_with_extensions(
+        stream: S,
+        role: Role,
+        config: Option<WebSocketConfig>,
+        extensions: Option<Extensions>,
+    ) -> Self
+    where
+        S: AsyncRead + AsyncWrite + Unpin,
+    {
+        handshake::without_handshake(stream, move |allow_std| {
+            WebSocket::from_raw_socket_with_extensions(allow_std, role, config, extensions)
         })
         .await
     }
